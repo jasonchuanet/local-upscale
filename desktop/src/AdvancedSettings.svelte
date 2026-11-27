@@ -110,7 +110,7 @@
     Boolean(system) &&
     (settings.video_container ?? 'mp4') === 'mp4' &&
     settings.video_hdr_mode !== 'preserve';
-  $: editSizeAllowed = editSizeLimit(capabilities, editDevice(capabilities, settings));
+  $: editSizeAllowed = editSizeLimit(capabilities, editDevice(capabilities, settings), editModel);
   $: externalCodec = codec === 'h264' || codec === 'hevc';
   $: system = systemCodecs(capabilities);
   $: foundFfmpeg = detectedFfmpeg(capabilities);
@@ -176,7 +176,7 @@
           <span class="label-with-tip"
             ><label for="edit-size">Edit size</label><HelpTip
               label="Edit size"
-              text="The photo is scaled down to this longest edge before editing, and the result has that size. Larger sizes keep more detail but need more memory; sizes this computer cannot hold are disabled."
+              text="The photo and result use this longest edge. Available sizes depend on the selected model and this computer's memory. The app checks free memory before each edit."
             /></span
           ><select
             id="edit-size"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import rawModels from '../../../src/localsr/core/edit_catalog.json';
+import sizeProfiles from '../../../tests/fixtures/edit_size_profiles.json';
 import { demoSnapshot } from './demo';
 import {
   CUSTOM_EDIT_FAMILIES,
@@ -29,11 +30,36 @@ const gpu = (id: string, capacity: number): DeviceInfo => ({
   recommended_tile_sizes: [256],
 });
 
-describe('Qwen memory recommendations', () => {
-  it('caps the edit resolution on smaller devices', () => {
+describe('Model-specific Mac edit sizes', () => {
+  it.each(sizeProfiles)('offers $limit px for $model_id on $ram_gib GiB', (profile) => {
+    const capabilities = demoSnapshot().capabilities;
+    capabilities.system_ram_total = profile.ram_gib * EDIT_GIB;
+    const model = models.find((candidate) => candidate.model_id === profile.model_id)!;
+    expect(editSizeLimit(capabilities, gpu('mps', profile.ram_gib), model)).toBe(profile.limit);
+  });
+
+  it('uses actual component sizes for a custom model', () => {
+    const capabilities = demoSnapshot().capabilities;
+    capabilities.system_ram_total = 32 * EDIT_GIB;
+    const model = structuredClone(models.find((candidate) => candidate.quantization === 'Q2_K')!);
+    model.model_id = '__custom__';
+    const device = gpu('mps', 32);
+    expect(editSizeLimit(capabilities, device, model)).toBe(1024);
+    model.files.find((file) => file.role === 'diffusion')!.size_bytes = 14 * EDIT_GIB;
+    expect(editSizeLimit(capabilities, device, model)).toBe(512);
+  });
+
+  it('keeps a valid size without a model or editable device', () => {
+    const capabilities = demoSnapshot().capabilities;
+    capabilities.system_ram_total = 32 * EDIT_GIB;
+    expect(editSizeLimit(capabilities, gpu('mps', 32))).toBe(512);
+    expect(editSizeLimit(capabilities)).toBe(512);
+  });
+
+  it('retains the dedicated GPU profiles', () => {
     const capabilities = demoSnapshot().capabilities;
     capabilities.system_ram_total = 24 * EDIT_GIB;
-    expect(editSizeLimit(capabilities, gpu('mps', 24))).toBe(512);
+    expect(editSizeLimit(capabilities, gpu('cuda:0', 8))).toBe(512);
     expect(editSizeLimit(capabilities, gpu('cuda:0', 12))).toBe(768);
     expect(editSizeLimit(capabilities, gpu('cuda:0', 16))).toBe(1024);
   });

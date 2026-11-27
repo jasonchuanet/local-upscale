@@ -113,6 +113,23 @@ def minimum_vram_gb(model: dict) -> int:
     return max(GPU_TIERS[-1], math.ceil(diffusion / (0.87 * GIB)))
 
 
+def unified_edit_size_limit(model: dict, total_ram: int) -> int:
+    """Largest edit that fits the model's nominal Mac profile.
+
+    The profile uses the same margins as the 512 px minimum memory tier.
+    Live admission checks current free memory separately. The 512 px fallback
+    keeps the size valid while the model and free-memory checks explain a refusal.
+    """
+    reserve = reserve_for(total_ram, True)
+    sizes = {f["role"]: f["size_bytes"] for f in model["files"]}
+    for limit in (1024, 768, 512):
+        required = estimate_edit_memory(model, True, limit)
+        sampling = sizes.get("diffusion", 0) + sizes.get("vae", 0) + activation_memory(True, limit)
+        if required + reserve <= int(total_ram * 0.70) and sampling <= int(total_ram * 0.60):
+            return limit
+    return 512
+
+
 def _sysctl_int(name: str) -> int | None:
     """An integer sysctl on macOS, read in-process (no subprocess, no timeout)."""
     import ctypes
@@ -191,10 +208,7 @@ def plan_edit(model: dict, memory: EditMemory, max_dimension: int = 512) -> Edit
             min_unified = minimum_unified_memory_gb(model)
         if memory.total_ram < min_unified * GIB:
             raise MemoryError("Choose a smaller editing model for this Mac.")
-        if memory.total_ram < 36 * GIB:
-            limit = min(limit, 512)
-        elif memory.total_ram < 48 * GIB:
-            limit = min(limit, 768)
+        limit = min(limit, unified_edit_size_limit(model, memory.total_ram))
     else:
         # Drivers may report a little less than the card's nominal capacity.
         capacity = memory.gpu_total + 256 * 1024**2

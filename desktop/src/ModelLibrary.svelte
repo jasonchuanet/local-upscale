@@ -182,7 +182,6 @@
   $: runningDownloadCount = downloads.filter((item) => item.status === 'downloading').length;
   $: queuedDownloadCount = downloads.filter((item) => item.status === 'queued').length;
   $: editGpu = editDevice(snapshot.capabilities, settings);
-  $: editLimit = editSizeLimit(snapshot.capabilities, editGpu);
   $: editFit = (model: EditModel) => editFitFor(model, snapshot.capabilities, editGpu);
   $: installedVideoModels = videoModels.filter((model) => model.installed);
   $: installedInterpolationModels = interpolationModels.filter((model) => model.installed);
@@ -1578,7 +1577,7 @@
             </div>
             <div>
               <dt>Largest edit here</dt>
-              <dd>{editLimit} px</dd>
+              <dd>{editSizeLimit(snapshot.capabilities, editGpu, selectedEdit)} px</dd>
             </div>
           </dl>
           {#if fit !== 'unknown'}

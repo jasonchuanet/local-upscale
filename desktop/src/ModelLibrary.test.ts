@@ -53,6 +53,28 @@ function renderLibrary(
   return { openLicense, openSource, snapshot };
 }
 
+describe('ModelLibrary edit size', () => {
+  it.each([
+    ['qwen_edit_2511_q2_k', '1024 px'],
+    ['qwen_edit_2511_q4_k_m', '768 px'],
+    ['qwen_edit_2511_q5_k_m', '512 px'],
+  ])('shows the size for the inspected %s model', (modelId, expected) => {
+    renderLibrary(
+      (snapshot) => {
+        snapshot.capabilities.system_ram_total = 32 * 1024 ** 3;
+        snapshot.capabilities.devices = [
+          { ...snapshot.capabilities.devices[0], id: 'mps', type: 'mps' },
+        ];
+        snapshot.settings.device_id = 'mps';
+      },
+      { task: 'edit', slot: 'edit', select: modelId },
+    );
+    const detail = screen.getByLabelText('Model details');
+    expect(within(detail).getByText('Largest edit here')).toBeTruthy();
+    expect(within(detail).getByText(expected)).toBeTruthy();
+  });
+});
+
 describe('ModelLibrary details attribution and licensing across all model kinds', () => {
   it('shows source link, license link, and commercial-use note for image models', async () => {
     const user = userEvent.setup();

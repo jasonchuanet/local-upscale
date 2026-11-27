@@ -12,6 +12,45 @@ vi.mock('./lib/api', () => api);
 
 afterEach(cleanup);
 
+describe('Model-specific edit sizes', () => {
+  it('updates available sizes when the selected model changes', async () => {
+    const snapshot = demoSnapshot();
+    const capabilities: CapabilityInfo = {
+      ...snapshot.capabilities,
+      system_ram_total: 32 * 1024 ** 3,
+      devices: [{ ...snapshot.capabilities.devices[0], id: 'mps', type: 'mps' }],
+    };
+    const props = {
+      settings: {
+        ...snapshot.settings,
+        task: 'edit' as const,
+        device_id: 'mps',
+        edit_max_dimension: 1024,
+      },
+      selectedModel: undefined,
+      editModel: snapshot.edit.models.find((model) => model.quantization === 'Q2_K'),
+      capabilities,
+      usingTemporalVideo: false,
+      updateSettings: vi.fn(),
+      chooseOutput: async () => undefined,
+      refreshCapabilities: async () => true,
+    };
+    const view = render(AdvancedSettings, props);
+    await fireEvent.click(screen.getByRole('button', { name: /Advanced/ }));
+    const select = screen.getByLabelText('Edit size') as HTMLSelectElement;
+    expect(select.value).toBe('1024');
+    expect(Array.from(select.options).every((option) => !option.disabled)).toBe(true);
+
+    await view.rerender({
+      ...props,
+      editModel: snapshot.edit.models.find((model) => model.quantization === 'Q4_K_M'),
+    });
+    expect(select.value).toBe('768');
+    expect(select.options[2].disabled).toBe(true);
+    expect(select.options[1].disabled).toBe(false);
+  });
+});
+
 const base = demoSnapshot().capabilities;
 const mac: CapabilityInfo = {
   ...base,

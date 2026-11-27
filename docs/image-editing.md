@@ -82,10 +82,31 @@ when regenerating the catalog:
 | FLUX.2 klein 4B | Q8_0 | 8.3 GiB | 4.0 GiB | 16 GiB | 8 GiB |
 | Mage-Flow-Edit-Turbo | Q6_K | 6.2 GiB | 3.2 GiB | 16 GiB | 8 GiB |
 
-Default maximum edit size: 512 px below 36 GiB of unified memory, 768 px below
-48 GiB, 1024 px above (dedicated GPUs: 512 px below 12 GiB, 768 px below 16 GiB).
-The app always defaults to a 512 px edit, even on larger hardware; larger sizes
-are explicit choices. A 16 GB Mac starts on FLUX.2 klein 4B; Mage-Flow-Edit-Turbo
+On a Mac, the maximum edit size depends on the selected model's estimated memory
+use. The interface and worker choose the largest supported size that fits the
+same margins as the model's minimum memory tier. The estimated peak plus the
+reserve must fit within 70% of unified memory. The transformer, VAE and estimated
+buffers must also fit within 60%. Custom models use their actual component sizes.
+
+The worker checks current free memory before each edit. The live memory guard
+still stops an edit on excessive pressure, swap growth or process memory.
+
+These estimates give the following profiles on a 32 GiB Mac:
+
+| Qwen Image Edit 2511 size | Maximum longest edge |
+| --- | ---: |
+| Q2_K | 1024 px |
+| Q3_K_S | 1024 px |
+| Q4_K_M | 768 px |
+| Q5_K_M | 512 px |
+
+The shared fixture in `tests/fixtures/edit_size_profiles.json` checks agreement
+between the interface and worker. These profiles remain estimates, without
+hardware validation. Dedicated GPUs retain their existing size profiles:
+512 px below 12 GiB, 768 px below 16 GiB, and 1024 px above.
+
+The app still defaults to a 512 px edit. Larger sizes remain explicit choices.
+A 16 GB Mac starts on FLUX.2 klein 4B; Mage-Flow-Edit-Turbo
 is an extra option for 16 GB Macs and 8 GB GPUs. Below 16 GiB the app shows
 the smallest bundle, says why it cannot start, and the worker refuses to load it.
 Each model carries its own step count (40 for the Qwen editors, 4 for FLUX.2

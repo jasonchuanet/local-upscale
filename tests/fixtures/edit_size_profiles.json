@@ -1,0 +1,15 @@
+[
+  { "model_id": "qwen_edit_2511_q2_k", "ram_gib": 24, "limit": 768 },
+  { "model_id": "qwen_edit_2511_q2_k", "ram_gib": 32, "limit": 1024 },
+  { "model_id": "qwen_edit_2511_q3_k_s", "ram_gib": 32, "limit": 1024 },
+  { "model_id": "qwen_edit_2511_q4_k_m", "ram_gib": 32, "limit": 768 },
+  { "model_id": "qwen_edit_2511_q5_k_m", "ram_gib": 32, "limit": 512 },
+  { "model_id": "qwen_edit_2511_q4_k_m", "ram_gib": 36, "limit": 1024 },
+  { "model_id": "qwen_edit_2511_q8_0", "ram_gib": 48, "limit": 768 },
+  { "model_id": "qwen_edit_2511_q8_0", "ram_gib": 64, "limit": 1024 },
+  { "model_id": "flux2_klein_4b_q4_0", "ram_gib": 16, "limit": 768 },
+  { "model_id": "flux2_klein_4b_q8_0", "ram_gib": 16, "limit": 768 },
+  { "model_id": "flux2_klein_4b_q8_0", "ram_gib": 24, "limit": 1024 },
+  { "model_id": "flux2_klein_4b_q8_0", "ram_gib": 32, "limit": 1024 },
+  { "model_id": "mage_flow_edit_turbo_q6_k", "ram_gib": 16, "limit": 768 }
+]

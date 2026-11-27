@@ -716,7 +716,7 @@
       ? (snapshot.edit.custom_model ?? undefined)
       : editModels.find((model) => model.model_id === settings.edit_model_id);
   $: editFit = editModel ? editFitFor(editModel, snapshot.capabilities, editingDevice) : 'unknown';
-  $: editSizeAllowed = editSizeLimit(snapshot.capabilities, editingDevice);
+  $: editSizeAllowed = editSizeLimit(snapshot.capabilities, editingDevice, editModel);
   $: editRuntime = editRuntimeOverride || snapshot.edit.runtime_path;
   $: editSupported = snapshot.engine?.features.includes('image_edit') === true;
   $: editBlockReason =

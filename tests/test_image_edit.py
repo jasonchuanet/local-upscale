@@ -42,7 +42,7 @@ def test_mac_profiles_admit_at_their_tier_and_refuse_below_it(selected):
             plan_edit(selected, EditMemory(smaller[-1] * GIB, smaller[-1] * GIB, unified=True))
 
 
-@pytest.mark.parametrize("capacity,limit", [(24, 512), (36, 768), (48, 1024), (64, 1024)])
+@pytest.mark.parametrize("capacity,limit", [(24, 768), (32, 1024), (36, 1024), (48, 1024)])
 def test_mac_edit_size_grows_with_unified_memory(capacity, limit):
     memory = EditMemory(capacity * GIB, int(capacity * 0.85 * GIB), unified=True)
     assert plan_edit(model("Q2_K"), memory, 1024).max_dimension == limit

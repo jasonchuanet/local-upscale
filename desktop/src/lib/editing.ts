@@ -161,18 +161,28 @@ export function editFitFor(
 export const MAC_DEFAULT_EDIT_SHARE = 0.35;
 
 /**
- * Resident memory at the heaviest phase of a 512 px edit on unified memory,
+ * Resident memory at the heaviest phase of an edit on unified memory,
  * as the worker estimates it (edit_memory.estimate_edit_memory): the encoders,
- * or the transformer with the VAE and 1.5 GiB of working buffers, plus 10%.
+ * or the transformer with the VAE and buffers, plus 10%. Buffers use 1.5 GiB
+ * at 512 px and scale with image area, as in the worker.
  */
-export function editPeakEstimate(model: EditModel): number {
-  const size = (role: string): number =>
-    model.files
-      .filter((file) => file.role === role)
-      .reduce((total, file) => total + file.size_bytes, 0);
-  const conditioning = size('text_encoder') + size('vision');
-  const sampling = size('vae') + 1.5 * EDIT_GIB + size('diffusion');
-  return Math.max(conditioning, sampling) * 1.1;
+export function editPeakEstimate(model: EditModel, limit = 512): number {
+  const conditioning = editFileSize(model, 'text_encoder') + editFileSize(model, 'vision');
+  return Math.max(conditioning, editSamplingEstimate(model, limit)) * 1.1;
+}
+
+function editFileSize(model: EditModel, role: string): number {
+  return model.files
+    .filter((file) => file.role === role)
+    .reduce((total, file) => total + file.size_bytes, 0);
+}
+
+function editSamplingEstimate(model: EditModel, limit: number): number {
+  return (
+    editFileSize(model, 'vae') +
+    editFileSize(model, 'diffusion') +
+    1.5 * EDIT_GIB * (limit / 512) ** 2
+  );
 }
 
 /**
@@ -215,15 +225,25 @@ export function recommendAnyEditModel(
   return [...models].sort((left, right) => size(left) - size(right))[0];
 }
 
-/** The longest output edge this computer starts with; larger edits are explicit choices elsewhere. */
-export function editSizeLimit(capabilities: CapabilityInfo, device?: DeviceInfo): number {
+/** Nominal size profile for this model. The worker checks live memory before each edit. */
+export function editSizeLimit(
+  capabilities: CapabilityInfo,
+  device?: DeviceInfo,
+  model?: EditModel,
+): number {
   const capacity = editCapacity(capabilities, device);
-  const thresholds = device?.id === 'mps' ? [36, 48] : [12, 16];
-  return capacity < thresholds[0] * EDIT_GIB
-    ? 512
-    : capacity < thresholds[1] * EDIT_GIB
-      ? 768
-      : 1024;
+  if (device?.id !== 'mps') {
+    return capacity < 12 * EDIT_GIB ? 512 : capacity < 16 * EDIT_GIB ? 768 : 1024;
+  }
+  if (!model || !editModelFits(model, capabilities, device)) return 512;
+  const reserve = Math.max(2 * EDIT_GIB, Math.floor(capacity * 0.1));
+  return (
+    [1024, 768, 512].find(
+      (limit) =>
+        Math.floor(editPeakEstimate(model, limit)) + reserve <= Math.floor(capacity * 0.7) &&
+        editSamplingEstimate(model, limit) <= Math.floor(capacity * 0.6),
+    ) ?? 512
+  );
 }
 
 /** Output size of an edit: fit inside the limit, aligned to 32 pixels like the worker does. */
